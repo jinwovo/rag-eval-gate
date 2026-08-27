@@ -52,10 +52,10 @@ inputs:
     description: Comma-separated retrieval modes to sweep
     default: "hybrid"
   baseline-mode:
-    description: Mode the significance tests compare against (default: first swept)
+    description: "Mode the significance tests compare against (default: first swept)"
     default: ""
   gate-mode:
-    description: Mode the thresholds apply to (default: first swept)
+    description: "Mode the thresholds apply to (default: first swept)"
     default: ""
   gate-policy:
     description: >-
