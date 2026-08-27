@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rag-eval-gate"
+dynamic = ["version"]
+description = "Retrieval evaluation that reports what it can and cannot resolve — intervals, significance, anytime-valid gates, and distribution-free guarantees."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [{ name = "Jinwoo Kwon", email = "kownjinwoo@gmail.com" }]
+keywords = [
+    "rag", "retrieval", "evaluation", "information-retrieval", "benchmark",
+    "conformal-prediction", "anytime-valid", "confidence-sequence", "ci-gate", "beir",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+    "Topic :: Software Development :: Testing",
+    "Typing :: Typed",
+]
+
+# No runtime dependencies, on purpose. This runs inside a CI job that should not need a
+# resolver, a wheel build, or a lockfile to gate a pull request — and the statistical
+# machinery it needs (an incomplete beta function, a bootstrap, a martingale) is a few
+# hundred lines that are easier to audit than to pin. `pip install rag-eval-gate` installs
+# exactly one thing.
+dependencies = []
+
+[project.optional-dependencies]
+# SciPy is used only to cross-check the hand-rolled special functions in the test suite;
+# those tests skip when it is absent.
+dev = ["pytest>=7", "scipy>=1.10"]
+
+[project.urls]
+Homepage = "https://github.com/jinwovo/rag-eval-gate"
+Source = "https://github.com/jinwovo/rag-eval-gate"
+Issues = "https://github.com/jinwovo/rag-eval-gate/issues"
+
+[project.scripts]
+rag-eval-gate = "rag_eval_gate.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "rag_eval_gate.version.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

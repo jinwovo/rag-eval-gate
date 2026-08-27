@@ -1,0 +1,79 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The floor is 3.10 and the ceiling is whatever is current: this package has no
+        # dependencies, so a break on a new Python is a break in this code, not in a pin.
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install --upgrade pip
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+
+  # Installing with no extras is the claim the README makes; this is what proves it.
+  no-dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install .
+      - name: The wheel pulls in nothing else
+        run: |
+          set -euo pipefail
+          installed=$(pip list --not-required --format=freeze | grep -icv '^\(pip\|setuptools\|wheel\)==' || true)
+          pip show rag-eval-gate | grep -q '^Requires: *$' \
+            || { echo "rag-eval-gate declared runtime dependencies"; exit 1; }
+      - run: rag-eval-gate --version
+      - name: The CLI works end to end on a run file
+        run: |
+          printf '%s\n' \
+            '{"id": "q1", "query": "alpha", "relevant_doc_ids": ["d1"]}' \
+            '{"id": "q2", "query": "beta",  "relevant_doc_ids": ["d2"]}' > gold.jsonl
+          printf '%s\n' \
+            'alpha Q0 d1 1 9.0 run' \
+            'alpha Q0 dx 2 8.0 run' \
+            'beta Q0 d2 1 9.0 run' > run.trec
+          rag-eval-gate power gold.jsonl
+          rag-eval-gate eval gold.jsonl --backend run-file --run-file run.trec --no-stats
+
+  # The action is the front door for most users, so it is exercised on every push rather
+  # than discovered to be broken by whoever tries it first.
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fixtures
+        run: |
+          mkdir -p fixtures
+          printf '%s\n' \
+            '{"id": "alpha", "query": "alpha", "relevant_doc_ids": ["d1"]}' \
+            '{"id": "beta",  "query": "beta",  "relevant_doc_ids": ["d2"]}' \
+            '{"id": "gamma", "query": "gamma", "relevant_doc_ids": ["d3"]}' > fixtures/gold.jsonl
+          printf '%s\n' \
+            'alpha Q0 d1 1 9.0 run' \
+            'beta Q0 d2 1 9.0 run' \
+            'gamma Q0 d3 1 9.0 run' > fixtures/run.trec
+      - uses: ./
+        with:
+          gold-file: fixtures/gold.jsonl
+          backend: run-file
+          run-file: fixtures/run.trec
+          min-recall5: "0.90"
+          min-mrr10: "0.85"
+          min-ndcg10: "0.85"

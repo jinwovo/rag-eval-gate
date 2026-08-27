@@ -1,0 +1,185 @@
+name: "RAG eval gate"
+description: >-
+  Gate pull requests on retrieval quality — Recall@5/@10, MRR@10 and nDCG@10, each with a
+  95% interval, each mode significance-tested against the baseline with Holm correction,
+  plus a statement of what your gold set can resolve at all. Four gate policies, including
+  a paired regression test against a recorded run and an anytime-valid sequential gate that
+  stops as soon as the verdict is settled. Works with any retriever over HTTP, a command,
+  or a TREC run file.
+author: jinwovo
+branding:
+  icon: check-circle
+  color: purple
+
+inputs:
+  gold-file:
+    description: 'Gold set: JSONL of {"query", "relevant_doc_ids"}, or a TREC qrels .tsv'
+    required: true
+  queries-file:
+    description: JSONL of query texts, when the gold set is qrels
+    default: ""
+  min-relevance:
+    description: qrels score at or above which a document counts as relevant
+    default: "1"
+
+  backend:
+    description: http | command | run-file
+    default: "http"
+  url-template:
+    description: >-
+      HTTP backend URL; {query} is substituted percent-encoded and {mode} literally.
+      Any route shape works — no assumption about parameter names.
+    default: "http://localhost:8080/api/search?q={query}&mode={mode}"
+  command:
+    description: >-
+      Command backend template printing JSON to stdout; {query} and {mode} arrive as
+      single shell-quoted arguments. The escape hatch for a retriever in any language.
+    default: ""
+  run-file:
+    description: TREC run file, for evaluating a ranking produced ahead of time
+    default: ""
+  results-path:
+    description: Dotted path to the hit list in the response body (e.g. data.hits)
+    default: "results"
+  id-field:
+    description: Key holding the document id inside a hit
+    default: "docId"
+  score-field:
+    description: Key holding the score inside a hit; empty if hits carry none
+    default: "score"
+
+  modes:
+    description: Comma-separated retrieval modes to sweep
+    default: "hybrid"
+  baseline-mode:
+    description: Mode the significance tests compare against (default: first swept)
+    default: ""
+  gate-mode:
+    description: Mode the thresholds apply to (default: first swept)
+    default: ""
+  gate-policy:
+    description: >-
+      point (mean >= threshold), ci-lower (95% lower bound >= threshold), regression (also
+      fail on a significant paired drop vs baseline-json), or sequential (stop as soon as
+      the anytime-valid verdict is settled — a clearly good system is cleared on a fraction
+      of the gold set and a broken one fails in fewer queries still)
+    default: "point"
+  baseline-json:
+    description: >-
+      A previous run's results JSON, for gate-policy=regression. The paired test compares
+      per-query scores against it, so a real regression is caught while the mean still
+      clears the line. Commit it, or restore the last green run's artifact.
+    default: ""
+
+  min-recall5:
+    default: "0.90"
+  min-mrr10:
+    default: "0.85"
+  min-ndcg10:
+    default: "0.85"
+  bootstrap-iters:
+    description: Resampling draws for intervals and Monte Carlo p-values
+    default: "10000"
+  sequential-seed:
+    description: Seed for the query shuffle a sequential gate reads in
+    default: "1337"
+
+  version:
+    description: Version of rag-eval-gate to install (a pin, or "" for the action's own)
+    default: ""
+  python-version:
+    default: "3.11"
+  results-json:
+    description: Where to write the machine-readable results
+    default: "rag-eval-results.json"
+  summary-markdown:
+    description: Where to write the markdown report appended to the step summary
+    default: "rag-eval-summary.md"
+
+outputs:
+  passed:
+    description: '"true" when every gate check passed'
+    value: ${{ steps.run.outputs.passed }}
+  results-json:
+    description: Path to the results JSON
+    value: ${{ inputs.results-json }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install rag-eval-gate
+      shell: bash
+      run: |
+        set -euo pipefail
+        # No runtime dependencies, so this is one wheel and no resolver work. Installing
+        # the action's own checkout by default keeps the tool and the inputs in lockstep.
+        if [ -n "${{ inputs.version }}" ]; then
+          python -m pip install --quiet "rag-eval-gate==${{ inputs.version }}"
+        else
+          python -m pip install --quiet "${{ github.action_path }}"
+        fi
+        rag-eval-gate --version
+
+    - name: Run the gate
+      id: run
+      shell: bash
+      run: |
+        set -euo pipefail
+        args=(
+          eval "${{ inputs.gold-file }}"
+          --gate --gate-policy "${{ inputs.gate-policy }}"
+          --backend "${{ inputs.backend }}"
+          --modes "${{ inputs.modes }}"
+          --results-path "${{ inputs.results-path }}"
+          --id-field "${{ inputs.id-field }}"
+          --score-field "${{ inputs.score-field }}"
+          --min-relevance "${{ inputs.min-relevance }}"
+          --min-recall5 "${{ inputs.min-recall5 }}"
+          --min-mrr10 "${{ inputs.min-mrr10 }}"
+          --min-ndcg10 "${{ inputs.min-ndcg10 }}"
+          --bootstrap-iters "${{ inputs.bootstrap-iters }}"
+          --sequential-seed "${{ inputs.sequential-seed }}"
+          --json "${{ inputs.results-json }}"
+          --markdown "${{ inputs.summary-markdown }}"
+          --quiet
+        )
+        # Optional inputs: an empty default must not become an empty argument. Written as
+        # `if` rather than `[ -n x ] && ...` because under `set -e` a false test is a
+        # non-zero status that would abort the step.
+        if [ "${{ inputs.backend }}" = "http" ]; then
+          args+=(--url-template "${{ inputs.url-template }}")
+        fi
+        if [ -n "${{ inputs.command }}" ]; then args+=(--command "${{ inputs.command }}"); fi
+        if [ -n "${{ inputs.run-file }}" ]; then args+=(--run-file "${{ inputs.run-file }}"); fi
+        if [ -n "${{ inputs.queries-file }}" ]; then
+          args+=(--queries-file "${{ inputs.queries-file }}")
+        fi
+        if [ -n "${{ inputs.baseline-mode }}" ]; then
+          args+=(--baseline-mode "${{ inputs.baseline-mode }}")
+        fi
+        if [ -n "${{ inputs.gate-mode }}" ]; then
+          args+=(--gate-mode "${{ inputs.gate-mode }}")
+        fi
+        if [ -n "${{ inputs.baseline-json }}" ]; then
+          args+=(--baseline-json "${{ inputs.baseline-json }}")
+        fi
+
+        status=0
+        rag-eval-gate "${args[@]}" || status=$?
+        # Exit 1 is a gate breach and must fail the build; exit 2 is a usage or backend
+        # error and must fail it differently loudly. Anything else is a crash.
+        if [ "$status" -eq 0 ]; then echo "passed=true" >> "$GITHUB_OUTPUT"
+        else echo "passed=false" >> "$GITHUB_OUTPUT"; fi
+        exit "$status"
+
+    - name: Publish step summary
+      if: ${{ always() }}
+      shell: bash
+      run: |
+        if [ -f "${{ inputs.summary-markdown }}" ]; then
+          cat "${{ inputs.summary-markdown }}" >> "$GITHUB_STEP_SUMMARY"
+        fi
