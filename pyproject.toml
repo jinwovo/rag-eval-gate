@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "rag-eval-gate"
+name = "retrieval-eval-gate"
 dynamic = ["version"]
-description = "Retrieval evaluation that reports what it can and cannot resolve — intervals, significance, anytime-valid gates, and distribution-free guarantees."
+description = "Retrieval evaluation that reports what it cannot resolve — intervals, significance, anytime-valid CI gates, and distribution-free guarantees. Zero dependencies, any retriever."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
@@ -47,6 +47,11 @@ Source = "https://github.com/jinwovo/rag-eval-gate"
 Issues = "https://github.com/jinwovo/rag-eval-gate/issues"
 
 [project.scripts]
+# The distribution is `retrieval-eval-gate` because `rag-eval-gate` was already taken on
+# PyPI by an unrelated project in the same space, and installing someone else's package by
+# accident is worse than a missing one. The import package and the GitHub repository keep
+# the shorter name, and both console scripts are provided so either spelling works.
+retrieval-eval-gate = "rag_eval_gate.cli:main"
 rag-eval-gate = "rag_eval_gate.cli:main"
 
 [tool.setuptools.dynamic]

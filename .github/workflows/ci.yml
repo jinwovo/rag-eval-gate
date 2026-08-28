@@ -48,8 +48,8 @@ jobs:
         run: |
           set -euo pipefail
           installed=$(pip list --not-required --format=freeze | grep -icv '^\(pip\|setuptools\|wheel\)==' || true)
-          pip show rag-eval-gate | grep -q '^Requires: *$' \
-            || { echo "rag-eval-gate declared runtime dependencies"; exit 1; }
+          pip show retrieval-eval-gate | grep -q '^Requires: *$' \
+            || { echo "retrieval-eval-gate declared runtime dependencies"; exit 1; }
       - run: rag-eval-gate --version
       - name: The CLI works end to end on a run file
         run: |

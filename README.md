@@ -2,28 +2,34 @@
 
 **Retrieval evaluation that tells you what it can't resolve.**
 
-Your RAG eval reports `Recall@5 = 1.00` and `nDCG@10 = 0.96`. It does not report that the
-first number is `[0.69, 1.00]`, that the improvement you shipped last week has a p-value
-floor of 0.25, or that the difference you are tuning on needs seven thousand queries to
-see. This does.
+[![ci](https://github.com/jinwovo/rag-eval-gate/actions/workflows/ci.yml/badge.svg)](https://github.com/jinwovo/rag-eval-gate/actions/workflows/ci.yml)
+[![python](https://img.shields.io/badge/python-3.10%20%E2%80%93%203.13-blue)](https://github.com/jinwovo/rag-eval-gate/actions/workflows/ci.yml)
+[![dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)](#why-zero-dependencies)
+[![license](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
-**Check a published number right now — nothing to install:**
-### → [jinwovo.github.io/rag-eval-gate](https://jinwovo.github.io/rag-eval-gate/)
+> `Recall@5 = 1.00` on 10 queries is really **`[0.69, 1.00]`**.
+> That `+0.30` lift over BM25 has a p-value floor of **0.25** — no outcome of that
+> comparison could ever have been significant.
+> Both of those are computable **from the published table alone.**
 
-Type in the figure and the query count. It tells you the interval that figure supports and,
+## → [Check a number right now, nothing to install](https://jinwovo.github.io/rag-eval-gate/)
+
+Type in the figure and the query count. It returns the interval that figure supports and,
 for a claimed improvement, whether *any* outcome of that comparison could have reached
 significance. The arithmetic runs in the page; nothing is sent anywhere.
 
 Or from a terminal:
 
 ```bash
-pip install git+https://github.com/jinwovo/rag-eval-gate     # PyPI release pending
+pip install retrieval-eval-gate      # the PyPI name; `rag-eval-gate` there is someone else's
 
 rag-eval-gate audit -n 10 -v 1.00 -b 0.70     # audit a table you are reading
 rag-eval-gate power gold.jsonl                # what your own gold set can resolve
 ```
 
 Zero dependencies. Works with any retriever in any language. Runs as a GitHub Action.
+The command is `rag-eval-gate`; the distribution is `retrieval-eval-gate` because the shorter
+name on PyPI belongs to an unrelated project. Both spellings work as the command.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/anytime-dark.png">
@@ -96,7 +102,7 @@ shareable link for the result.
 ## Quickstart
 
 ```bash
-pip install rag-eval-gate
+pip install retrieval-eval-gate
 
 # 1. What can this gold set even measure?  (no retriever needed)
 rag-eval-gate power gold.jsonl
@@ -292,7 +298,7 @@ failure.
 
 This runs inside a CI job that should not need a resolver, a wheel build or a lockfile to
 gate a pull request. The machinery it needs — a regularized incomplete beta, a BCa
-bootstrap, a martingale — is a few hundred readable lines, and `pip install rag-eval-gate`
+bootstrap, a martingale — is a few hundred readable lines, and `pip install retrieval-eval-gate`
 installs exactly one thing. The test suite cross-checks the hand-rolled special functions
 against SciPy, and skips those checks when SciPy is not installed.
 

@@ -118,7 +118,7 @@ runs:
         # No runtime dependencies, so this is one wheel and no resolver work. Installing
         # the action's own checkout by default keeps the tool and the inputs in lockstep.
         if [ -n "${{ inputs.version }}" ]; then
-          python -m pip install --quiet "rag-eval-gate==${{ inputs.version }}"
+          python -m pip install --quiet "retrieval-eval-gate==${{ inputs.version }}"
         else
           python -m pip install --quiet "${{ github.action_path }}"
         fi

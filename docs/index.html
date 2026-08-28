@@ -7,6 +7,12 @@
 <meta name="description" content="Paste a retrieval benchmark figure and see the interval it supports, and whether the lift you reported could have been significant at all. No install, no data leaves the page.">
 <meta property="og:title" content="What does your eval number actually support?">
 <meta property="og:description" content="Recall@5 = 1.00 on 10 queries is really [0.69, 1.00]. A +0.30 lift over 3 differing queries has a p-value floor of 0.25 — it could never have been significant.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jinwovo.github.io/rag-eval-gate/">
+<!-- Absolute, because an unfurling client has no page to resolve a relative path against. -->
+<meta property="og:image" content="https://jinwovo.github.io/rag-eval-gate/social-tool.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://jinwovo.github.io/rag-eval-gate/social-tool.png">
 <style>
   :root {
     color-scheme: light dark;
@@ -140,7 +146,7 @@
       This page checks a published figure. To check your own system properly —
       per-query intervals, Holm-corrected significance, anytime-valid CI gates,
       distribution-free guarantees on context size and abstention —
-      <code>pip install git+https://github.com/jinwovo/rag-eval-gate</code> — see
+      <code>pip install retrieval-eval-gate</code> — see
       <a href="https://github.com/jinwovo/rag-eval-gate">github.com/jinwovo/rag-eval-gate</a>.
     </p>
     <p class="share"><button id="copy" type="button">Copy a link to this result</button></p>
