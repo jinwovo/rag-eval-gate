@@ -8,7 +8,11 @@ name: release
 
 on:
   push:
-    tags: ["v*"]
+    # Full version tags only. "v*" also matched the moving major tag `v0`, which fires this
+    # workflow with a ref the version guard below correctly rejects — a red build and a
+    # failure email every time that tag is moved. A dot-separated pattern excludes it, since
+    # a filter `*` matches any character but `/`.
+    tags: ["v*.*.*"]
   workflow_dispatch:
 
 jobs:
