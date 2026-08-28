@@ -109,11 +109,11 @@
       <div>
         <label for="kind">Per-query scores</label>
         <select id="kind">
-          <option value="auto">infer from the metric name</option>
-          <option value="binary">0 or 1 (one relevant doc per query)</option>
-          <option value="graded">graded (MRR, nDCG, multi-relevant recall)</option>
+          <option value="auto">infer from metric</option>
+          <option value="binary">0/1 per query</option>
+          <option value="graded">graded</option>
         </select>
-        <div class="hint">decides which interval applies</div>
+        <div class="hint">0/1 = one relevant doc per query; graded = MRR, nDCG</div>
       </div>
     </div>
 
@@ -140,7 +140,7 @@
       This page checks a published figure. To check your own system properly —
       per-query intervals, Holm-corrected significance, anytime-valid CI gates,
       distribution-free guarantees on context size and abstention —
-      <code>pip install rag-eval-gate</code> and see
+      <code>pip install git+https://github.com/jinwovo/rag-eval-gate</code> — see
       <a href="https://github.com/jinwovo/rag-eval-gate">github.com/jinwovo/rag-eval-gate</a>.
     </p>
     <p class="share"><button id="copy" type="button">Copy a link to this result</button></p>
@@ -160,6 +160,9 @@ const $ = id => document.getElementById(id);
 const fields = ["n", "metric", "value", "baseline", "kind"].map($);
 const fmt = (x, d = 3) => x.toFixed(d);
 const pct = x => (x * 100).toFixed(0);
+// A floor of 1.9e-6 rendered with toFixed(4) reads as exactly zero, which is a different
+// claim entirely. Anything below a thousandth goes to exponential.
+const fmtP = x => (x < 1e-3 ? x.toExponential(1) : x.toFixed(4));
 
 function analyse() {
   const n = parseInt($("n").value, 10);
@@ -261,9 +264,9 @@ function render() {
         : `At least <strong>${c.kMin} of ${r.n}</strong> queries differ — each one can move
            the mean by at most 1/${r.n}.`;
     const floorText = c.determined
-      ? `smallest attainable p = <strong>${c.floorWorst.toFixed(4)}</strong>`
-      : `smallest attainable p ranges from <strong>${c.floorBest.toExponential(1)}</strong>
-         (best case) to <strong>${c.floorWorst.toFixed(4)}</strong> (worst)`;
+      ? `smallest attainable p = <strong>${fmtP(c.floorWorst)}</strong>`
+      : `smallest attainable p ranges from <strong>${fmtP(c.floorBest)}</strong>
+         (best case) to <strong>${fmtP(c.floorWorst)}</strong> (worst)`;
 
     if (!c.resolvable) {
       html += `<div class="verdict bad">
