@@ -258,6 +258,53 @@ in-sample number.
 A certificate that abstains on everything is valid, useless, and labelled **degenerate**. A
 threshold search that stalls names the calibration size that would settle it.
 
+## The certificate above expires
+
+The guarantee from `calibrate` holds while calibration and serving queries are draws from the
+same distribution. A live corpus stops satisfying that in a week — documents get ingested,
+query mix moves, someone swaps the embedding model — and the failure is silent: config
+unchanged, dashboards green, promise no longer true.
+
+```python
+from rag_eval_gate import AdaptiveConformal
+
+controller = AdaptiveConformal(alpha=0.10, gamma=0.05, window=600)
+for score in calibration_scores:
+    controller.scores.append(score)          # seed the window, no feedback yet
+
+# serving
+cutoff = controller.threshold()              # apply this
+controller.observe(score)                    # then close the loop
+print(controller.report())                   # offset, whether the bound held, compensating
+```
+
+The level is driven by realised miscoverage (Gibbs & Candès, NeurIPS 2021). Summing the
+update telescopes to an exact identity and the level provably cannot escape `[-γ, 1+γ]`, so
+long-run coverage converges to target **under no distributional assumption at all** — not
+exchangeability, not stationarity, not even that the shift is random rather than adversarial.
+`DtACI` (JMLR 2024) runs several step sizes as experts if you would rather not pick γ.
+
+200 streams, 3,000 queries each, promise 90%:
+
+| scenario | frozen threshold | rolling window | adaptive |
+|---|---|---|---|
+| location shift (+0.30) | 0.459 | 0.876 | **0.900** |
+| score saturation | 0.306 | 0.939 | **0.903** |
+
+**The middle column is the honest part.** Against a plain location shift, rolling
+recalibration does essentially all the work by itself — across shifts of 0.00, 0.20 and 0.30
+the widest excursion of the level from target is the *same* 0.100, so the shift never reaches
+the controller. If that is your only worry, recalibrate on recent traffic and skip this
+module. What the controller buys is the residual (the window is systematically off even when
+it works, 87.6% against a promised 90%) and the case no rolling quantile can track: when most
+candidates pile onto one tied top score, the window *over*covers at 93.9% — not safety, just
+prompt tokens spent on sets larger than the guarantee needs.
+
+Which is why the signal is `compensating`, not `drifting`. It stays False through a shift the
+window absorbs (0/60 streams) and fires on every saturating one (60/60). Naming it a drift
+detector would have been wrong, and the number that first looked like drift detection turned
+out to be an artefact of a test generator clamping scores at 1.0.
+
 ## When only an LLM has judged your data
 
 Your groundedness score is a judge model's opinion of the system it belongs to. Your
@@ -309,7 +356,7 @@ against SciPy, and skips those checks when SciPy is not installed.
 pip install -e ".[dev]" && pytest
 ```
 
-200 tests. Against closed forms (`(α/2)^(1/n)` at `k = n`, `2^(1-k)` for a uniform improvement, R's
+220 tests. Against closed forms (`(α/2)^(1/n)` at `k = n`, `2^(1-k)` for a uniform improvement, R's
 `p.adjust` worked example, the `(n+1)` conformal quantile correction), against an
 independent brute-force permutation reference written inside the test, and — for the
 guarantees — by simulating the whole calibrate-then-deploy cycle and counting how often each

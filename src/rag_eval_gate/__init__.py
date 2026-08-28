@@ -15,8 +15,10 @@ to detect.
 
 The statistical layer is usable on its own — `stats` for intervals and paired tests,
 `sequential` for anytime-valid gates, `conformal` for distribution-free guarantees, and
-`ppi` for a valid interval on a quantity only a biased LLM judge has scored at scale.
+`ppi` for a valid interval on a quantity only a biased LLM judge has scored at scale, and
+`adaptive` for a guarantee that survives the corpus moving underneath it.
 """
+from .adaptive import AdaptiveConformal, DtACI, coverage_bound
 from .audit import (ComparisonAudit, MetricAudit, audit_comparison, audit_metric,
                     differing_query_bounds)
 from .backends import (Backend, BackendError, CommandBackend, Hit, HttpBackend,
@@ -35,5 +37,6 @@ __all__ = [
     "build_backend", "GoldQuery", "GoldSetError", "load_gold", "shape",
     "EvalRun", "ModeResult", "add_intervals", "compare_modes", "design_of", "evaluate",
     "evaluate_sequential", "METRICS", "QueryScore", "aggregate", "score_query",
-    "values_of", "PPIEstimate", "ppi_mean", "classical_interval", "__version__",
+    "values_of", "PPIEstimate", "ppi_mean", "classical_interval",
+    "AdaptiveConformal", "DtACI", "coverage_bound", "__version__",
 ]
