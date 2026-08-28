@@ -17,6 +17,8 @@ The statistical layer is usable on its own — `stats` for intervals and paired 
 `sequential` for anytime-valid gates, `conformal` for distribution-free guarantees, and
 `ppi` for a valid interval on a quantity only a biased LLM judge has scored at scale.
 """
+from .audit import (ComparisonAudit, MetricAudit, audit_comparison, audit_metric,
+                    differing_query_bounds)
 from .backends import (Backend, BackendError, CommandBackend, Hit, HttpBackend,
                        RunFileBackend, build_backend)
 from .goldset import GoldQuery, GoldSetError, load_gold, shape
@@ -27,6 +29,8 @@ from .ppi import PPIEstimate, classical_interval, ppi_mean
 from .version import __version__
 
 __all__ = [
+    "MetricAudit", "ComparisonAudit", "audit_metric", "audit_comparison",
+    "differing_query_bounds",
     "Backend", "BackendError", "CommandBackend", "Hit", "HttpBackend", "RunFileBackend",
     "build_backend", "GoldQuery", "GoldSetError", "load_gold", "shape",
     "EvalRun", "ModeResult", "add_intervals", "compare_modes", "design_of", "evaluate",

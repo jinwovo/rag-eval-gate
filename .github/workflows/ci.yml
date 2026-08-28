@@ -24,6 +24,17 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: pytest -q
 
+  # The audit page ships arithmetic of its own, and a page that tells other people their
+  # numbers are wrong has to be right itself.
+  page-math:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node docs/audit-math.test.mjs
+
   # Installing with no extras is the claim the README makes; this is what proves it.
   no-dependencies:
     runs-on: ubuntu-latest

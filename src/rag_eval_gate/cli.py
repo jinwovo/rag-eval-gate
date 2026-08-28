@@ -1,4 +1,4 @@
-"""Command line entry point: `rag-eval-gate eval | power | calibrate`."""
+"""Command line entry point: `rag-eval-gate audit | eval | power | calibrate`."""
 from __future__ import annotations
 
 import argparse
@@ -6,6 +6,7 @@ import json
 import sys
 from pathlib import Path
 
+from . import audit as audit_module
 from . import conformal as cf
 from . import power as power_module
 from . import report
@@ -278,6 +279,29 @@ def command_calibrate(args) -> int:
 
 
 # --------------------------------------------------------------------------------------
+# audit
+# --------------------------------------------------------------------------------------
+
+def command_audit(args) -> int:
+    metric_audit = audit_module.audit_metric(args.metric, args.value, args.queries,
+                                             binary=args.binary)
+    comparison = None
+    if args.baseline is not None:
+        comparison = audit_module.audit_comparison(args.metric, args.value, args.baseline,
+                                                   args.queries, binary=args.binary)
+    print()
+    print(audit_module.render(metric_audit, comparison))
+    if args.json:
+        Path(args.json).write_text(json.dumps(
+            {"metric": metric_audit.as_dict(),
+             "comparison": comparison.as_dict() if comparison else None},
+            indent=2), encoding="utf-8")
+    # Exit 1 when the reported comparison could not have been significant, so this is
+    # usable as a check rather than only as a thing to read.
+    return 1 if comparison is not None and not comparison.resolvable else 0
+
+
+# --------------------------------------------------------------------------------------
 # parser
 # --------------------------------------------------------------------------------------
 
@@ -287,6 +311,24 @@ def build_parser() -> argparse.ArgumentParser:
         description="Retrieval evaluation that reports what it can and cannot resolve.")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     subparsers = parser.add_subparsers(dest="command", required=True)
+
+    audit_parser = subparsers.add_parser(
+        "audit", help="what a published number supports — from the number alone")
+    audit_parser.add_argument("-n", "--queries", type=int, required=True,
+                              help="queries the reported figure was averaged over")
+    audit_parser.add_argument("-m", "--metric", default="recall@5",
+                              help="metric name; recall@k is inferred to be 0/1 per query")
+    audit_parser.add_argument("-v", "--value", type=float, required=True,
+                              help="the reported figure, in [0, 1]")
+    audit_parser.add_argument("-b", "--baseline", type=float, default=None,
+                              help="a baseline figure to audit the claimed lift against")
+    binary_group = audit_parser.add_mutually_exclusive_group()
+    binary_group.add_argument("--binary", dest="binary", action="store_true", default=None,
+                              help="force per-query 0/1 treatment (exact binomial interval)")
+    binary_group.add_argument("--graded", dest="binary", action="store_false",
+                              help="force graded treatment (maximum-variance bound)")
+    audit_parser.add_argument("--json", metavar="PATH")
+    audit_parser.set_defaults(handler=command_audit)
 
     evaluate_parser = subparsers.add_parser(
         "eval", help="score a gold set, compare modes, and optionally gate")

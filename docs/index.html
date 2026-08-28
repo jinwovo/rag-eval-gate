@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What does your eval number actually support?</title>
+<meta name="description" content="Paste a retrieval benchmark figure and see the interval it supports, and whether the lift you reported could have been significant at all. No install, no data leaves the page.">
+<meta property="og:title" content="What does your eval number actually support?">
+<meta property="og:description" content="Recall@5 = 1.00 on 10 queries is really [0.69, 1.00]. A +0.30 lift over 3 differing queries has a p-value floor of 0.25 — it could never have been significant.">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #fcfcfb; --panel: #ffffff; --line: #e6e6e2;
+    --ink: #14140f; --ink-2: #52514e; --ink-3: #85847e;
+    --accent: #2a78d6; --bad: #c2410c; --ok: #15803d;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14140f; --panel: #1c1c18; --line: #33332c;
+      --ink: #f5f5ef; --ink-2: #c3c2b7; --ink-3: #8d8c83;
+      --accent: #6aa5ec; --bad: #f08a5d; --ok: #6ec48a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 3rem 1.25rem 5rem;
+  }
+  main { max-width: 60rem; margin: 0 auto; }
+  h1 { font-size: clamp(1.6rem, 4.2vw, 2.4rem); line-height: 1.15; margin: 0 0 .6rem; letter-spacing: -0.02em; }
+  .sub { color: var(--ink-2); margin: 0 0 2rem; max-width: 46rem; }
+  .sub code { font-family: var(--mono); font-size: .92em; }
+  a { color: var(--accent); }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1.5rem; }
+  .grid { display: grid; gap: 1rem 1.25rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+  label { display: block; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); margin-bottom: .35rem; }
+  input, select {
+    width: 100%; padding: .6rem .7rem; font: 1rem var(--mono);
+    background: var(--bg); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 8px;
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .hint { font-size: .8rem; color: var(--ink-3); margin-top: .35rem; }
+
+  .presets { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.25rem 0 0; }
+  .presets button {
+    font: .85rem/1 inherit; padding: .5rem .75rem; cursor: pointer;
+    background: transparent; color: var(--ink-2);
+    border: 1px solid var(--line); border-radius: 999px;
+  }
+  .presets button:hover { border-color: var(--accent); color: var(--accent); }
+
+  .out { margin-top: 2rem; }
+  .verdict { border-left: 3px solid var(--line); padding: .1rem 0 .1rem 1rem; margin: 1.5rem 0; }
+  .verdict.bad { border-color: var(--bad); }
+  .verdict.ok { border-color: var(--ok); }
+  .verdict h3 { margin: 0 0 .4rem; font-size: 1rem; letter-spacing: .01em; }
+  .verdict.bad h3 { color: var(--bad); }
+  .verdict.ok h3 { color: var(--ok); }
+  .verdict p { margin: .35rem 0; color: var(--ink-2); }
+  .big { font: 700 clamp(1.5rem, 4vw, 2.1rem)/1.2 var(--mono); letter-spacing: -0.01em; }
+  .figures { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); margin: 1.5rem 0; }
+  .figure .k { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); }
+  .figure .v { font: 600 1.35rem var(--mono); margin-top: .2rem; }
+  .figure .n { font-size: .85rem; color: var(--ink-3); margin-top: .2rem; }
+  .err { color: var(--bad); }
+
+  footer { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); color: var(--ink-3); font-size: .9rem; }
+  footer code { font-family: var(--mono); background: var(--panel); padding: .15rem .4rem; border-radius: 5px; border: 1px solid var(--line); }
+  .share { margin-top: 1rem; font-size: .85rem; color: var(--ink-3); }
+  .share button { font: .85rem/1 inherit; padding: .45rem .7rem; cursor: pointer; background: transparent; color: var(--ink-2); border: 1px solid var(--line); border-radius: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>What does your eval number actually support?</h1>
+  <p class="sub">
+    A retrieval benchmark table usually reports a mean and nothing else. From the mean and the
+    query count alone you can recover the interval it supports — and, for a claimed
+    improvement, whether <em>any</em> outcome of that comparison could have reached
+    significance. Nothing is sent anywhere; the arithmetic runs in this page.
+  </p>
+
+  <div class="panel">
+    <div class="grid">
+      <div>
+        <label for="n">Queries</label>
+        <input id="n" type="number" min="2" step="1" value="10" inputmode="numeric">
+        <div class="hint">how many the figure was averaged over</div>
+      </div>
+      <div>
+        <label for="metric">Metric</label>
+        <input id="metric" type="text" value="Recall@5" spellcheck="false">
+        <div class="hint">names starting <code>recall</code> are treated as 0/1</div>
+      </div>
+      <div>
+        <label for="value">Reported figure</label>
+        <input id="value" type="number" min="0" max="1" step="0.001" value="1.00">
+        <div class="hint">between 0 and 1</div>
+      </div>
+      <div>
+        <label for="baseline">Baseline (optional)</label>
+        <input id="baseline" type="number" min="0" max="1" step="0.001" value="0.70">
+        <div class="hint">the figure the lift is claimed over</div>
+      </div>
+      <div>
+        <label for="kind">Per-query scores</label>
+        <select id="kind">
+          <option value="auto">infer from the metric name</option>
+          <option value="binary">0 or 1 (one relevant doc per query)</option>
+          <option value="graded">graded (MRR, nDCG, multi-relevant recall)</option>
+        </select>
+        <div class="hint">decides which interval applies</div>
+      </div>
+    </div>
+
+    <div class="presets" id="presets">
+      <button data-p="10|Recall@5|1.00|0.70|auto">a perfect score on 10 queries</button>
+      <button data-p="300|nDCG@10|0.523|0.498|auto">BEIR-scale, +0.025 nDCG</button>
+      <button data-p="50|MRR@10|0.95|0.90|auto">50 queries, +0.05 MRR</button>
+      <button data-p="1000|Recall@100|0.94|0.92|auto">1,000 queries, +0.02 recall</button>
+    </div>
+  </div>
+
+  <div class="out" id="out" aria-live="polite"></div>
+
+  <footer>
+    <p>
+      The interval for a 0/1 metric is exact (Clopper–Pearson). For a graded metric the
+      per-query spread is unknown, so the page reports the widest interval consistent with
+      the reported mean — a <code>[0,1]</code> variable with mean <em>m</em> has variance at
+      most <em>m</em>(1−<em>m</em>). The p-value floor is <code>2 / 2^k</code> for a paired
+      randomization test on <em>k</em> differing queries, and the two reported means bound
+      <em>k</em> without the per-query data.
+    </p>
+    <p>
+      This page checks a published figure. To check your own system properly —
+      per-query intervals, Holm-corrected significance, anytime-valid CI gates,
+      distribution-free guarantees on context size and abstention —
+      <code>pip install rag-eval-gate</code> and see
+      <a href="https://github.com/jinwovo/rag-eval-gate">github.com/jinwovo/rag-eval-gate</a>.
+    </p>
+    <p class="share"><button id="copy" type="button">Copy a link to this result</button></p>
+  </footer>
+</main>
+
+<script type="module">
+import "./audit-math.js";
+const { clopperPearson, normInv, floorP, looksBinary, differingBounds,
+        requiredQueries, Z95, Z80 } = window.AuditMath;
+
+// ---------------------------------------------------------------------------------------
+// Page
+// ---------------------------------------------------------------------------------------
+
+const $ = id => document.getElementById(id);
+const fields = ["n", "metric", "value", "baseline", "kind"].map($);
+const fmt = (x, d = 3) => x.toFixed(d);
+const pct = x => (x * 100).toFixed(0);
+
+function analyse() {
+  const n = parseInt($("n").value, 10);
+  const metric = $("metric").value.trim() || "metric";
+  const value = parseFloat($("value").value);
+  const baselineRaw = $("baseline").value.trim();
+  const baseline = baselineRaw === "" ? null : parseFloat(baselineRaw);
+  const kind = $("kind").value;
+
+  if (!Number.isFinite(n) || n < 2) return { error: "Enter at least 2 queries." };
+  if (!Number.isFinite(value) || value < 0 || value > 1)
+    return { error: "The reported figure must be between 0 and 1." };
+  if (baseline !== null && (!Number.isFinite(baseline) || baseline < 0 || baseline > 1))
+    return { error: "The baseline must be between 0 and 1, or blank." };
+
+  let binary;
+  if (kind === "binary") binary = true;
+  else if (kind === "graded") binary = false;
+  else binary = /^recall/i.test(metric) && looksBinary(value, n)
+                && (baseline === null || looksBinary(baseline, n));
+
+  if (binary && !looksBinary(value, n))
+    return { error: `${value} is not a multiple of 1/${n}, so it cannot be a count of ` +
+                    `successes over ${n} queries. Choose "graded".` };
+
+  const out = { n, metric, value, baseline, binary };
+  if (binary) {
+    out.successes = Math.round(value * n);
+    [out.lo, out.hi] = clopperPearson(out.successes, n);
+    out.method = "exact binomial";
+  } else {
+    const half = Z95 * Math.sqrt(value * (1 - value) / n);
+    out.lo = Math.max(0, value - half);
+    out.hi = Math.min(1, value + half);
+    out.method = "widest interval consistent with this mean";
+  }
+  out.width = out.hi - out.lo;
+
+  if (baseline !== null) {
+    const { kMin, kMax, determined } = differingBounds(value, baseline, n, binary);
+    const delta = value - baseline;
+    const sd = binary
+      ? Math.sqrt(Math.max(0, kMax / n - delta * delta))
+      : Math.sqrt(Math.max(value * (1 - value), baseline * (1 - baseline)));
+    out.cmp = {
+      delta, kMin, kMax, determined,
+      floorBest: floorP(kMax), floorWorst: floorP(kMin),
+      resolvable: floorP(kMax) < 0.05,
+      needed: requiredQueries(Math.abs(delta), sd),
+    };
+  }
+  return out;
+}
+
+function render() {
+  const r = analyse();
+  const out = $("out");
+  if (r.error) { out.innerHTML = `<p class="err">${r.error}</p>`; return; }
+
+  const kindNote = r.binary
+    ? `${r.successes}/${r.n} successes — treated as a per-query 0/1 outcome`
+    : `per-query scores unknown, so this is the widest the interval can be`;
+
+  let html = `
+    <div class="figures">
+      <div class="figure">
+        <div class="k">${r.metric} as reported</div>
+        <div class="v">${fmt(r.value)}</div>
+        <div class="n">over ${r.n.toLocaleString()} queries</div>
+      </div>
+      <div class="figure">
+        <div class="k">95% interval</div>
+        <div class="v">[${fmt(r.lo)}, ${fmt(r.hi)}]</div>
+        <div class="n">${r.method}</div>
+      </div>
+      <div class="figure">
+        <div class="k">Width</div>
+        <div class="v">${pct(r.width)} points</div>
+        <div class="n">${kindNote}</div>
+      </div>
+    </div>`;
+
+  if (r.width > 0.15) {
+    html += `<div class="verdict bad">
+      <h3>That figure is ${pct(r.width)} points wide</h3>
+      <p>Quoting <span class="big">${fmt(r.value, 2)}</span> to two decimal places implies a
+      precision ${r.n.toLocaleString()} queries cannot deliver. The honest form is
+      <strong>${fmt(r.value)} [${fmt(r.lo)}, ${fmt(r.hi)}]</strong>.</p>
+    </div>`;
+  }
+
+  if (r.cmp) {
+    const c = r.cmp;
+    const kText = c.determined
+      ? `The two means determine it exactly: <strong>${c.kMin} of ${r.n}</strong> queries differ.`
+      : r.binary
+        ? `Between <strong>${c.kMin} and ${c.kMax}</strong> of ${r.n} queries differ,
+           depending on which ones each system got right.`
+        : `At least <strong>${c.kMin} of ${r.n}</strong> queries differ — each one can move
+           the mean by at most 1/${r.n}.`;
+    const floorText = c.determined
+      ? `smallest attainable p = <strong>${c.floorWorst.toFixed(4)}</strong>`
+      : `smallest attainable p ranges from <strong>${c.floorBest.toExponential(1)}</strong>
+         (best case) to <strong>${c.floorWorst.toFixed(4)}</strong> (worst)`;
+
+    if (!c.resolvable) {
+      html += `<div class="verdict bad">
+        <h3>This comparison could not have been significant</h3>
+        <p>${kText} A paired randomization test on that many differing queries cannot return
+        a two-sided p below 2/2<sup>k</sup>, so ${floorText}.</p>
+        <p>Under <em>every</em> possible overlap of the two systems' successes the floor
+        stays above 0.05. No outcome of this comparison could have reached significance —
+        a fact about the sample size, not about the systems.</p>
+      </div>`;
+    } else if (c.floorWorst >= 0.05) {
+      html += `<div class="verdict bad">
+        <h3>This comparison may not have been resolvable</h3>
+        <p>${kText} So ${floorText} — and whether it clears 0.05 depends on which queries
+        each system got right, which the published table does not say.</p>
+        <p>Ask for the per-query scores, or for the paired test.</p>
+      </div>`;
+    } else {
+      html += `<div class="verdict ok">
+        <h3>Resolvable in principle</h3>
+        <p>${kText} So ${floorText}, which leaves room to reach significance.</p>
+        <p>Whether it <em>was</em> resolved still needs the paired test — a difference in
+        means is not evidence on its own.</p>
+      </div>`;
+    }
+
+    if (c.needed) {
+      html += `<div class="verdict">
+        <h3>To see ${c.delta >= 0 ? "+" : ""}${fmt(c.delta)} again</h3>
+        <p>At 80% power, assuming the widest per-query spread consistent with these means:
+        <strong>${c.needed.toLocaleString()} queries</strong>${
+          c.needed > r.n ? `, against the ${r.n.toLocaleString()} used` : ""}.</p>
+      </div>`;
+    }
+  }
+  out.innerHTML = html;
+}
+
+function currentHash() {
+  return "#" + [$("n").value, encodeURIComponent($("metric").value), $("value").value,
+                $("baseline").value, $("kind").value].join("|");
+}
+
+function applyHash() {
+  const raw = decodeURIComponent(location.hash.replace(/^#/, ""));
+  if (!raw) return false;
+  const parts = raw.split("|");
+  if (parts.length < 4) return false;
+  $("n").value = parts[0];
+  $("metric").value = decodeURIComponent(parts[1]);
+  $("value").value = parts[2];
+  $("baseline").value = parts[3];
+  $("kind").value = parts[4] || "auto";
+  return true;
+}
+
+fields.forEach(el => el.addEventListener("input", () => {
+  history.replaceState(null, "", currentHash());
+  render();
+}));
+
+$("presets").addEventListener("click", event => {
+  const preset = event.target.closest("button");
+  if (!preset) return;
+  const [n, metric, value, baseline, kind] = preset.dataset.p.split("|");
+  $("n").value = n; $("metric").value = metric; $("value").value = value;
+  $("baseline").value = baseline; $("kind").value = kind;
+  history.replaceState(null, "", currentHash());
+  render();
+});
+
+$("copy").addEventListener("click", async () => {
+  const url = location.origin + location.pathname + currentHash();
+  try {
+    await navigator.clipboard.writeText(url);
+    $("copy").textContent = "Copied";
+  } catch {
+    $("copy").textContent = url;      // clipboard blocked: show it to select by hand
+  }
+  setTimeout(() => { $("copy").textContent = "Copy a link to this result"; }, 2500);
+});
+
+applyHash();
+render();
+</script>
+</body>
+</html>

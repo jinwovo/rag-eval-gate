@@ -7,9 +7,20 @@ first number is `[0.69, 1.00]`, that the improvement you shipped last week has a
 floor of 0.25, or that the difference you are tuning on needs seven thousand queries to
 see. This does.
 
+**Check a published number right now — nothing to install:**
+### → [jinwovo.github.io/rag-eval-gate](https://jinwovo.github.io/rag-eval-gate/)
+
+Type in the figure and the query count. It tells you the interval that figure supports and,
+for a claimed improvement, whether *any* outcome of that comparison could have reached
+significance. The arithmetic runs in the page; nothing is sent anywhere.
+
+Or from a terminal:
+
 ```bash
-pip install rag-eval-gate
-rag-eval-gate power gold.jsonl        # what your gold set can resolve — before anything runs
+pip install git+https://github.com/jinwovo/rag-eval-gate     # PyPI release pending
+
+rag-eval-gate audit -n 10 -v 1.00 -b 0.70     # audit a table you are reading
+rag-eval-gate power gold.jsonl                # what your own gold set can resolve
 ```
 
 Zero dependencies. Works with any retriever in any language. Runs as a GitHub Action.
@@ -47,6 +58,40 @@ approximation is defensible:
 *Runs where the true mean escapes a nominal 95% interval at some point while it is watched.*
 The fixed-N column grows with stream length — the longer you look, the more chances to be
 wrong. That is the law of the iterated logarithm, and it is why the right-hand column exists.
+
+## Audit a table in five seconds
+
+No gold set, no retriever, no data — the reported means and the query count are enough:
+
+```console
+$ rag-eval-gate audit -n 10 -m recall@5 -v 1.00 -b 0.70
+
+recall@5 = 1.000 on 10 queries
+  that is 10/10 successes
+
+  95% interval   [0.692, 1.000]   width 0.308   (exact binomial)
+  The reported figure is 31 points wide. Quoting it to two decimal places implies a
+  precision 10 queries cannot deliver.
+
+Claimed lift +0.300 over 0.700
+  note: the two means determine it exactly: 3 of 10 queries differ
+
+  smallest attainable p   0.2500
+
+  UNRESOLVABLE. Under every possible overlap of the two systems' successes,
+  a paired test on this many differing queries has a floor above 0.05, so no
+  outcome of that comparison could have reached significance. This is a fact
+  about the sample size, not about the systems.
+```
+
+It exits non-zero when the comparison could not have been significant, so it works as a
+check and not only as something to read. The interval is exact for a 0/1 metric; for a
+graded one the per-query spread is unknown, so it reports the widest interval the mean
+allows — a `[0,1]` variable with mean *m* has variance at most *m*(1−*m*).
+
+The same thing runs in a browser at
+[jinwovo.github.io/rag-eval-gate](https://jinwovo.github.io/rag-eval-gate/), with a
+shareable link for the result.
 
 ## Quickstart
 
@@ -257,7 +302,7 @@ against SciPy, and skips those checks when SciPy is not installed.
 pip install -e ".[dev]" && pytest
 ```
 
-174 tests. Against closed forms (`(α/2)^(1/n)` at `k = n`, `2^(1-k)` for a uniform improvement, R's
+200 tests. Against closed forms (`(α/2)^(1/n)` at `k = n`, `2^(1-k)` for a uniform improvement, R's
 `p.adjust` worked example, the `(n+1)` conformal quantile correction), against an
 independent brute-force permutation reference written inside the test, and — for the
 guarantees — by simulating the whole calibrate-then-deploy cycle and counting how often each

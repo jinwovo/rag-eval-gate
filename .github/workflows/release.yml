@@ -1,0 +1,53 @@
+name: release
+
+# Publishes to PyPI on a version tag, via Trusted Publishing — no API token stored anywhere.
+# One-time setup at https://pypi.org/manage/account/publishing/:
+#   PyPI project: rag-eval-gate · owner: jinwovo · repo: rag-eval-gate
+#   workflow: release.yml · environment: pypi
+# Then: git tag v0.1.0 && git push origin v0.1.0
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install build
+      - run: python -m build
+      # The tag and the packaged version must agree, or `pip install rag-eval-gate==0.1.0`
+      # installs something that calls itself something else.
+      - name: The tag matches the packaged version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#v}"
+          built=$(ls dist/*.tar.gz | sed -E 's/.*rag_eval_gate-(.*)\.tar\.gz/\1/')
+          [ "$tag" = "$built" ] || { echo "tag $tag != version $built"; exit 1; }
+      - run: pip install dist/*.whl && rag-eval-gate --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/rag-eval-gate
+    permissions:
+      id-token: write        # Trusted Publishing; no password, no token
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
