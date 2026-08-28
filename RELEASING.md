@@ -1,13 +1,18 @@
 # Releasing
 
-## Publishing to PyPI (one-time setup, then one command per release)
+## Publishing to PyPI
 
-`rag-eval-gate` on PyPI belongs to an unrelated project in the same space, so this
-publishes as **`retrieval-eval-gate`**. The import package, the GitHub repository and the
-console script keep the shorter name. Two steps make `pip install retrieval-eval-gate`
-work.
+**Done — v0.1.0 is live at <https://pypi.org/project/retrieval-eval-gate/>.** The setup
+below is recorded so the next person understands the arrangement, and so it can be redone
+if the publisher is ever revoked. Releasing after this is one command: bump the version,
+tag, push.
 
-**1. Register Trusted Publishing** at
+`rag-eval-gate` on PyPI belongs to an unrelated project in the same space — a RAG
+evaluation gate built on Ragas — so this publishes as **`retrieval-eval-gate`**. The import
+package, the GitHub repository and the console script keep the shorter name, and both
+spellings are installed as commands.
+
+**1. Register Trusted Publishing** (already done) at
 <https://pypi.org/manage/account/publishing/> — no API token is created or stored anywhere:
 
 | field | value |
@@ -21,7 +26,7 @@ work.
 Then create the `pypi` environment under repository *Settings → Environments*. It needs no
 secrets; the workflow authenticates with a short-lived OIDC token.
 
-**2. Tag.**
+**2. Tag.** This is the only step per release.
 
 ```bash
 # bump src/rag_eval_gate/version.py first — the workflow fails if the tag disagrees with it

@@ -2,6 +2,7 @@
 
 **Retrieval evaluation that tells you what it can't resolve.**
 
+[![PyPI](https://img.shields.io/pypi/v/retrieval-eval-gate)](https://pypi.org/project/retrieval-eval-gate/)
 [![ci](https://github.com/jinwovo/rag-eval-gate/actions/workflows/ci.yml/badge.svg)](https://github.com/jinwovo/rag-eval-gate/actions/workflows/ci.yml)
 [![python](https://img.shields.io/badge/python-3.10%20%E2%80%93%203.13-blue)](https://github.com/jinwovo/rag-eval-gate/actions/workflows/ci.yml)
 [![dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)](#why-zero-dependencies)
