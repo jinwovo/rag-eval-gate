@@ -177,6 +177,7 @@ p < 0.05, which is a property of your labels and no amount of rerunning will cha
 | **Betting confidence sequences** <br><sub>Waudby-Smith & Ramdas, JRSS-B 2024</sub> | the sequential gate | alpha spending needs the looks planned in advance; a CI log is inspected continuously |
 | **Conformal prediction, adaptive sets** <br><sub>Romano, Sesia & Candès, NeurIPS 2020</sub> | `calibrate`: how many passages to send an LLM | a fixed top-K over-spends on easy queries and truncates the hard ones |
 | **Risk-controlling prediction sets** <br><sub>Bates et al., JACM 2021</sub> | `calibrate`: when to abstain | a hand-picked threshold implies a claim about hallucination rate that was never checked |
+| **Prediction-powered inference** <br><sub>Angelopoulos et al., Science 2023</sub> | `ppi_mean`: a valid interval when only a biased LLM judge scored your data | averaging the judge gives a tight interval around the judge's belief, which covers the truth ~0% of the time |
 
 Every one is seeded, so a gate cannot flap because a resample drew differently.
 
@@ -205,6 +206,43 @@ in-sample number.
 A certificate that abstains on everything is valid, useless, and labelled **degenerate**. A
 threshold search that stalls names the calibration size that would settle it.
 
+## When only an LLM has judged your data
+
+Your groundedness score is a judge model's opinion of the system it belongs to. Your
+relevance labels, at any real scale, were written by a model too. Both are cheap and neither
+is trustworthy on its own, and averaging thousands of them does not produce a 95% interval —
+it produces a very narrow interval around whatever the model believes.
+
+`ppi_mean` implements **prediction-powered inference** ([Angelopoulos et al., *Science*
+2023](https://www.science.org/doi/10.1126/science.adi6000), power-tuned as PPI++): hand-label
+a small sample, let the model predict everything, and subtract the bias measured on the
+labelled part.
+
+```python
+from rag_eval_gate import ppi_mean
+
+estimate = ppi_mean(hand_labels, judge_on_those, judge_on_everything_else)
+print(estimate.statement())
+# The judge reports 0.886. Measured against 50 hand labels it is optimistic by 0.081,
+# so the true value is 0.805 [0.781, 0.829] — an interval worth about 474 hand labels,
+# from 50.
+```
+
+Over 1,500 repetitions of the whole label-and-estimate cycle, 50 hand labels against 2,050
+judge-scored items:
+
+| judge behaviour | coverage: judge only | hand labels only | **PPI** | interval width | effective labels *(from 50)* |
+|---|:---:|:---:|:---:|:---:|:---:|
+| flattering, accurate | **0.0%** | 94.0% | **94.3%** | −67% | **474** |
+| flattering, noisy | **0.0%** | 94.2% | **93.5%** | −22% | 84 |
+| unbiased, noisy | 14.5% | 94.7% | **93.7%** | −22% | 85 |
+| uninformative | **0.0%** | 94.8% | **94.3%** | −1% | 51 |
+
+**Validity never depends on the judge being good** — the bias is measured, not assumed. And
+**a useless judge costs nothing**: λ is tuned to minimise variance, so noise gets λ ≈ 0 and
+the estimator falls back to the hand-label mean. That last row is the safety property, not a
+failure.
+
 ## Why zero dependencies
 
 This runs inside a CI job that should not need a resolver, a wheel build or a lockfile to
@@ -219,7 +257,7 @@ against SciPy, and skips those checks when SciPy is not installed.
 pip install -e ".[dev]" && pytest
 ```
 
-Against closed forms (`(α/2)^(1/n)` at `k = n`, `2^(1-k)` for a uniform improvement, R's
+174 tests. Against closed forms (`(α/2)^(1/n)` at `k = n`, `2^(1-k)` for a uniform improvement, R's
 `p.adjust` worked example, the `(n+1)` conformal quantile correction), against an
 independent brute-force permutation reference written inside the test, and — for the
 guarantees — by simulating the whole calibrate-then-deploy cycle and counting how often each

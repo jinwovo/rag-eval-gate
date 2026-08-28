@@ -14,7 +14,8 @@ to detect.
     print(result.means["mrr@10"], result.intervals["mrr@10"])
 
 The statistical layer is usable on its own — `stats` for intervals and paired tests,
-`sequential` for anytime-valid gates, `conformal` for distribution-free guarantees.
+`sequential` for anytime-valid gates, `conformal` for distribution-free guarantees, and
+`ppi` for a valid interval on a quantity only a biased LLM judge has scored at scale.
 """
 from .backends import (Backend, BackendError, CommandBackend, Hit, HttpBackend,
                        RunFileBackend, build_backend)
@@ -22,6 +23,7 @@ from .goldset import GoldQuery, GoldSetError, load_gold, shape
 from .harness import (EvalRun, ModeResult, add_intervals, compare_modes, design_of,
                       evaluate, evaluate_sequential)
 from .metrics import METRICS, QueryScore, aggregate, score_query, values_of
+from .ppi import PPIEstimate, classical_interval, ppi_mean
 from .version import __version__
 
 __all__ = [
@@ -29,5 +31,5 @@ __all__ = [
     "build_backend", "GoldQuery", "GoldSetError", "load_gold", "shape",
     "EvalRun", "ModeResult", "add_intervals", "compare_modes", "design_of", "evaluate",
     "evaluate_sequential", "METRICS", "QueryScore", "aggregate", "score_query",
-    "values_of", "__version__",
+    "values_of", "PPIEstimate", "ppi_mean", "classical_interval", "__version__",
 ]
