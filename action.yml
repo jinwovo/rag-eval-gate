@@ -1,11 +1,15 @@
 name: "RAG eval gate"
-description: >-
-  Gate pull requests on retrieval quality — Recall@5/@10, MRR@10 and nDCG@10, each with a
-  95% interval, each mode significance-tested against the baseline with Holm correction,
-  plus a statement of what your gold set can resolve at all. Four gate policies, including
-  a paired regression test against a recorded run and an anytime-valid sequential gate that
-  stops as soon as the verdict is settled. Works with any retriever over HTTP, a command,
-  or a TREC run file.
+# The Marketplace caps `description` at 125 characters and truncates it further in a
+# search card, so the long form lives here and in the README rather than being cut mid
+# sentence by a listing page:
+#
+#   Recall@5/@10, MRR@10 and nDCG@10, each with a 95% interval, each mode
+#   significance-tested against the baseline with Holm correction, plus a statement of
+#   what your gold set can resolve at all. Four gate policies, including a paired
+#   regression test against a recorded run and an anytime-valid sequential gate that stops
+#   as soon as the verdict is settled. Any retriever over HTTP, a command, or a TREC run
+#   file.
+description: "Gate PRs on retrieval quality: Recall/MRR/nDCG with 95% intervals, significance tests, and an anytime-valid gate."
 author: jinwovo
 branding:
   icon: check-circle

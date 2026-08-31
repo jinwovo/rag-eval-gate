@@ -195,7 +195,7 @@ The step summary gets the interval table, the significance verdicts, what the go
 resolve, and a ✅/❌.
 
 The action installs its own checkout, so the ref you pin *is* the tool version: `@v0` tracks
-the latest 0.x, `@v0.2.0` pins exactly. It is `v0` rather than the customary `v1` because the
+the latest 0.x, `@v0.2.1` pins exactly. It is `v0` rather than the customary `v1` because the
 inputs may still change, and a `v1` would promise a stability this has not earned yet.
 
 ## What comes out
