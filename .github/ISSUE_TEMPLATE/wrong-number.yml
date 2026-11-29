@@ -1,0 +1,24 @@
+name: A number looks wrong
+description: An interval, p-value, power figure or guarantee that does not hold up
+labels: [measurement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A wrong number is the most serious bug this package can have.
+        The most useful report has the exact command and something to check it against.
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output
+      render: console
+      placeholder: rag-eval-gate audit -n 10 -v 1.00 -b 0.70
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and from where
+      description: A closed form, a paper, SciPy/R, or another tool's result.
+    validations:
+      required: true

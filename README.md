@@ -370,7 +370,18 @@ promise actually breaks.
 
 Extracted from [jinwovo/recall](https://github.com/jinwovo/recall), a hybrid-search and
 grounded-RAG system, after its own eval harness was pointed at its own README and three of
-the headline claims failed. The design notes live there as ADRs 0011–0014.
+the headline claims failed. The design notes live there as
+[ADRs 0011–0016](https://github.com/jinwovo/recall/tree/main/docs/adr): intervals and
+significance, anytime-valid evaluation, conformal risk control, benchmark scale,
+prediction-powered inference, and adaptive conformal inference.
+
+## Contributing and citing
+
+Bugs, and numbers that look wrong, go in [issues](https://github.com/jinwovo/rag-eval-gate/issues/new/choose).
+[CONTRIBUTING.md](CONTRIBUTING.md) has the checks and the one rule: new statistics come
+with a test against a closed form or an independent implementation, plus a simulation that
+counts how often the guarantee breaks. GitHub's **Cite this repository** button uses
+[`CITATION.cff`](CITATION.cff).
 
 ## License
 

@@ -19,8 +19,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: pip install build
@@ -35,7 +35,7 @@ jobs:
           built=$(ls dist/*.tar.gz | sed -E 's/.*retrieval_eval_gate-(.*)\.tar\.gz/\1/')
           [ "$tag" = "$built" ] || { echo "tag $tag != version $built"; exit 1; }
       - run: pip install dist/*.whl && rag-eval-gate --version
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
@@ -50,7 +50,7 @@ jobs:
     permissions:
       id-token: write        # Trusted Publishing; no password, no token
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/

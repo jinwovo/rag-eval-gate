@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use rag-eval-gate in research or a published evaluation, please cite it as below."
+title: "rag-eval-gate: retrieval evaluation that reports what it cannot resolve"
+abstract: >-
+  Zero-dependency retrieval and RAG evaluation that reports intervals and significance on
+  every metric, states what a gold set can resolve at all, gates CI with an anytime-valid
+  sequential test, and issues distribution-free conformal guarantees that stay valid under
+  drift. It also corrects LLM-judge scores with prediction-powered inference.
+type: software
+authors:
+  - given-names: Jinwoo
+    family-names: Kwon
+    alias: jinwovo
+repository-code: "https://github.com/jinwovo/rag-eval-gate"
+url: "https://jinwovo.github.io/rag-eval-gate/"
+license: MIT
+version: 0.2.1
+date-released: 2026-08-31
+keywords:
+  - information retrieval
+  - retrieval-augmented generation
+  - evaluation
+  - anytime-valid inference
+  - conformal prediction
+  - prediction-powered inference

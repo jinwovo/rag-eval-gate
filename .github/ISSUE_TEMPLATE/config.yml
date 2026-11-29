@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Try the browser version first
+    url: https://jinwovo.github.io/rag-eval-gate/
+    about: Audit a published figure with nothing installed.

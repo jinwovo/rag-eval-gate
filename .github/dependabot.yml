@@ -1,0 +1,13 @@
+version: 2
+
+# The workflows and action.yml had drifted onto Node 20 actions, which every consumer of
+# the action then inherited as a deprecation warning. Weekly and grouped, so one PR per week.
+# The package itself has no runtime dependencies to track.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

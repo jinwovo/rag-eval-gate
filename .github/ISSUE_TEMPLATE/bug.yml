@@ -1,0 +1,30 @@
+name: Bug
+description: A crash, a wrong exit code, or behaviour that differs from the README
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: The command or workflow step, and a minimal gold file if one is involved.
+      render: console
+      placeholder: rag-eval-gate eval gold.jsonl --modes bm25,hybrid --gate
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "`rag-eval-gate --version`, or the action ref you pinned"
+      placeholder: 0.2.1 / jinwovo/rag-eval-gate@v0
+  - type: input
+    id: python
+    attributes:
+      label: Python version and OS
